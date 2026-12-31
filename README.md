@@ -1,51 +1,59 @@
 # GitHub Profile
 
-Unified GitHub profile card — stats and contribution streak in one modern SVG.
+Unified GitHub profile card: stats and contribution streak in one SVG.
 
-## Preview
+GitHub Profile Card：統計與貢獻連續天數合併為單一 SVG。
+
+## Preview / 預覽
 
 ```md
 ![Profile Card](https://raw.githubusercontent.com/ConnectionOuOb/GithubProfile/gh-pages/card.svg)
 ```
 
-Cross-repo embed (replace `YOUR_USER`):
+`profile/card.svg` is gitignored on `main`. After a successful `main` build, Actions publishes the card to `gh-pages`. GitHub Pages is not enabled, so the existing raw URL stays the embed source.
 
-```md
-![Profile Card](https://raw.githubusercontent.com/YOUR_USER/GithubProfile/gh-pages/card.svg)
-```
+`main` 上的 `profile/card.svg` 不進版控。`main` 建置成功後，Actions 才會把卡片發布到 `gh-pages`。未啟用 GitHub Pages，嵌入仍使用既有 raw URL。
 
-> `profile/card.svg` is gitignored on `main`. Actions publishes to the **`gh-pages`** branch — no more merge conflicts.
+## License / 授權
 
----
+This repository has no `LICENSE` file. No open-source license is granted.
 
-## 設定（只需 PAT）
+本儲存庫沒有 `LICENSE` 檔。未授予任何開源授權。
 
-**本地：** 複製 `.env.example` → `.env`，只填一行：
+## Branches / 分支
 
-```env
-GITHUB_TOKEN=ghp_你的PAT
-```
+- `main`: typecheck, test, generate, publish.
+- `dev`: typecheck and test only.
+
+- `main`：型別檢查、測試、產生、發布。
+- `dev`：只做型別檢查與測試。
+
+## Setup / 設定
+
+Local:
 
 ```bash
-npm install
-npm run generate   # 本地預覽用，不要 commit
-npm run preview    # mock 預覽
+cp .env.example .env   # set GITHUB_TOKEN, do not commit
+npm ci
+npm test
+npm run generate
+npm run preview
 ```
 
-**GitHub Actions：** Repo → Settings → Secrets → `PROFILE_PAT` = 同一支 PAT。
+Actions secret: `PROFILE_PAT`.
 
-PAT 權限：Classic 勾選 `read:user` + `repo`（含私有統計）。
+Prefer a fine-grained PAT with read-only access to the account metadata and repositories needed for public stats. A classic PAT needs `read:user`. Add `repo` only if private contribution counts must be included. Do not grant write scopes.
 
----
+建議使用唯讀 fine-grained PAT。Classic PAT 使用 `read:user`；只有需要計入私有貢獻時才加 `repo`。不要授予寫入權限。
 
 ## Options
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `GITHUB_TOKEN` | — | PAT |
-| `GITHUB_USERNAME` | 自動 | 僅在要查別人時才填 |
-| `OUTPUT_PATH` | `profile/card.svg` | 輸出路徑 |
-| `SHOW_REVIEWS` | `false` | 顯示 PR review 數 |
-| `LANGS_COUNT` | `20` | Top Languages 顯示數量（1–20） |
-| `HIDE_LANGUAGES` | `JavaScript` | 額外隱藏的語言（逗號分隔；HTML/CSS 等 markup 預設已排除） |
-| `EXCLUDE_REPOS` | — | 逗號分隔，不計入語言統計的 repo 名稱 |
+| `GITHUB_USERNAME` | auto | Set only to query another user |
+| `OUTPUT_PATH` | `profile/card.svg` | Output path |
+| `SHOW_REVIEWS` | `false` | Show PR review count |
+| `LANGS_COUNT` | `20` | Top languages (1–20) |
+| `HIDE_LANGUAGES` | `JavaScript` | Extra hidden languages |
+| `EXCLUDE_REPOS` | — | Repo names omitted from language stats |

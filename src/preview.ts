@@ -40,6 +40,7 @@ const mock: ProfileData = {
 };
 
 const avatarDataUri = await fetchAvatarDataUri(mock.stats.avatarUrl);
+
 const output = resolve("profile/card.svg");
 const svg = stripXmlWhitespace(renderProfileCard(mock, { avatarDataUri, showReviews: true }));
 
