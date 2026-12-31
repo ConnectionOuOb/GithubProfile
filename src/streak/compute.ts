@@ -18,7 +18,12 @@ export function computeStreak(
 ): StreakStats {
   const sorted = [...contributions.keys()].sort();
   if (sorted.length === 0) {
-    throw new Error("No contributions found.");
+    return {
+      totalContributions: 0,
+      firstContribution: "",
+      currentStreak: { start: "", end: "", length: 0 },
+      longestStreak: { start: "", end: "", length: 0 },
+    };
   }
 
   const first = sorted[0];

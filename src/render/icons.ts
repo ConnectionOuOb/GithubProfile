@@ -14,7 +14,7 @@ export const icons = {
 
 export type IconName = keyof typeof icons;
 
-import { estimateTextWidth, textMiddleY } from "./format.js";
+import { escapeXml, estimateTextWidth, textMiddleY } from "./format.js";
 
 export function iconSvg(
   name: IconName,
@@ -47,7 +47,7 @@ export function centeredIconLabel(
 
   return `
     ${iconSvg(icon, startX, iconY, iconSize, color)}
-    <text x="${startX + iconSize + gap}" y="${textY}" fill="${textColor}" font-family="Segoe UI,system-ui,sans-serif" font-size="${fontSize}" font-weight="700">${label}</text>
+    <text x="${startX + iconSize + gap}" y="${textY}" fill="${textColor}" font-family="Segoe UI,system-ui,sans-serif" font-size="${fontSize}" font-weight="700">${escapeXml(label)}</text>
   `;
 }
 

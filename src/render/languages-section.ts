@@ -1,5 +1,5 @@
 import type { LanguageStat } from "../types.js";
-import { escapeXml, formatLines, textMiddleY } from "./format.js";
+import { escapeXml, formatLines, sanitizeColor, textMiddleY } from "./format.js";
 import { renderLanguageIcon } from "./language-icon.js";
 import { languagesPanelHeight } from "./layout.js";
 import { theme as t } from "./theme.js";
@@ -27,7 +27,7 @@ function langRow(
     <text x="${contentX}" y="${textMiddleY(nameY, t.fsLangName)}" fill="${t.text}" font-family="${t.font}" font-size="${t.fsLangName}" font-weight="600">${escapeXml(lang.name)}</text>
     <text x="${x + colW - 12}" y="${textMiddleY(nameY, t.fsLangPct)}" text-anchor="end" fill="${t.sub}" font-family="${t.mono}" font-size="${t.fsLangPct}">${stats}</text>
     <rect x="${contentX}" y="${barY}" width="${barW}" height="${barH}" rx="4" fill="rgba(255,255,255,0.06)"/>
-    <rect x="${contentX}" y="${barY}" width="${fillW}" height="${barH}" rx="4" fill="${lang.color}" opacity="0.85"/>
+    <rect x="${contentX}" y="${barY}" width="${fillW}" height="${barH}" rx="4" fill="${sanitizeColor(lang.color)}" opacity="0.85"/>
   `;
 }
 
