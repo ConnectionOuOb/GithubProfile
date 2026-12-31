@@ -5,13 +5,6 @@ on:
     - cron: "0 3 * * *"
   push:
     branches: [main, dev]
-    paths:
-      - ".github/workflows/generate-profile.yml"
-      - "src/**"
-      - "tests/**"
-      - "package.json"
-      - "package-lock.json"
-      - "tsconfig.json"
   pull_request:
   workflow_dispatch:
 
