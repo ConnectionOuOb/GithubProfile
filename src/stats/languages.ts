@@ -1,5 +1,6 @@
 import { graphql } from "../github/client.js";
-import { formatLines } from "../render/format.js";
+import { assertPageBudget, MAX_REPO_PAGES } from "../github/paginate.js";
+import { formatLines, sanitizeColor } from "../render/format.js";
 import type { LanguageStat } from "../types.js";
 
 interface RepoLanguageNode {
@@ -10,12 +11,13 @@ interface RepoLanguageNode {
 }
 
 const LANGUAGES_QUERY = `
-  query UserLanguages($login: String!) {
+  query UserLanguages($login: String!, $cursor: String) {
     user(login: $login) {
-      repositories(ownerAffiliations: OWNER, isFork: false, first: 100) {
+      repositories(ownerAffiliations: OWNER, isFork: false, first: 100, after: $cursor) {
+        pageInfo { hasNextPage endCursor }
         nodes {
           name
-          languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
+          languages(first: 25, orderBy: { field: SIZE, direction: DESC }) {
             edges {
               size
               node {
@@ -44,7 +46,7 @@ function aggregateLanguages(
       const { name, color } = edge.node;
       let entry = map.get(name);
       if (!entry) {
-        entry = { name, color: color ?? "#858585", size: 0, count: 0, repos: new Set() };
+        entry = { name, color: sanitizeColor(color), size: 0, count: 0, repos: new Set() };
         map.set(name, entry);
       }
       entry.size += edge.size;
@@ -112,18 +114,42 @@ export function filterLanguages(
   return langs.filter((l) => !hideSet.has(l.name.toLowerCase())).slice(0, count);
 }
 
+interface LanguagePage {
+  user: {
+    repositories: {
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      nodes: RepoLanguageNode[];
+    };
+  } | null;
+}
+
 export async function fetchLanguages(
   username: string,
   token: string,
   excludeRepos: string[] = [],
 ): Promise<LanguageStat[]> {
-  const data = await graphql<{
-    user: { repositories: { nodes: RepoLanguageNode[] } } | null;
-  }>(LANGUAGES_QUERY, { login: username }, token);
+  const repos: RepoLanguageNode[] = [];
+  let cursor: string | null = null;
 
-  if (!data.user) {
-    throw new Error(`User "${username}" not found.`);
+  for (let page = 0; page < MAX_REPO_PAGES; page++) {
+    const data: LanguagePage = await graphql<LanguagePage>(
+      LANGUAGES_QUERY,
+      { login: username, cursor },
+      token,
+    );
+
+    if (!data.user) {
+      throw new Error(`User "${username}" not found.`);
+    }
+
+    repos.push(...data.user.repositories.nodes);
+    const { hasNextPage, endCursor } = data.user.repositories.pageInfo;
+    if (!hasNextPage) {
+      return aggregateLanguages(repos, excludeRepos);
+    }
+    assertPageBudget(page, hasNextPage);
+    cursor = endCursor;
   }
 
-  return aggregateLanguages(data.user.repositories.nodes, excludeRepos);
+  return aggregateLanguages(repos, excludeRepos);
 }

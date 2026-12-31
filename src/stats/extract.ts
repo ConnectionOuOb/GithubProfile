@@ -9,21 +9,15 @@ interface GitHubUser {
   pullRequests: { totalCount: number };
   repositories: {
     totalCount: number;
-    nodes: { stargazers: { totalCount: number } }[];
   };
 }
 
 export function extractStats(user: GitHubUser): UserStats {
-  const totalStars = user.repositories.nodes.reduce(
-    (sum, repo) => sum + repo.stargazers.totalCount,
-    0,
-  );
-
   return {
     name: user.name ?? user.login,
     login: user.login,
     avatarUrl: user.avatarUrl,
-    totalStars,
+    totalStars: 0,
     totalCommits: user.commits.totalCommitContributions,
     totalPRs: user.pullRequests.totalCount,
     totalRepos: user.repositories.totalCount,

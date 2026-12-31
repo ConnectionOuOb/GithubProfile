@@ -1,5 +1,5 @@
 import * as simpleIcons from "simple-icons";
-import { escapeXml } from "./format.js";
+import { escapeXml, sanitizeColor } from "./format.js";
 import { theme as t } from "./theme.js";
 
 interface SimpleIcon {
@@ -222,7 +222,7 @@ export function renderLanguageIcon(
   if (!icon) {
     const cx = boxX + size / 2;
     const cy = boxY + size / 2;
-    return `${border}<circle cx="${cx}" cy="${cy}" r="${inner / 2 - 0.5}" fill="${escapeXml(fallbackColor)}"/>`;
+    return `${border}<circle cx="${cx}" cy="${cy}" r="${inner / 2 - 0.5}" fill="${sanitizeColor(fallbackColor)}"/>`;
   }
 
   const fill = `#${icon.hex}`;

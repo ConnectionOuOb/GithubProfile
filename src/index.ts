@@ -54,7 +54,7 @@ try {
   const excludeRepos = parseList(process.env.EXCLUDE_REPOS);
 
   const data = await fetchProfile(username, token, { excludeRepos });
-  const avatarDataUri = await fetchAvatarDataUri(data.stats.avatarUrl, token);
+  const avatarDataUri = await fetchAvatarDataUri(data.stats.avatarUrl);
 
   const hideLanguages = parseList(process.env.HIDE_LANGUAGES ?? "JavaScript");
   const langsCount = Math.min(

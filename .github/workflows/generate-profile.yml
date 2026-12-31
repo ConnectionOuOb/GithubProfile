@@ -4,33 +4,79 @@ on:
   schedule:
     - cron: "0 3 * * *"
   push:
+    branches: [main, dev]
     paths:
       - ".github/workflows/generate-profile.yml"
       - "src/**"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+  pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: profile-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  generate:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
 
       - name: Verify PROFILE_PAT secret
         env:
           PROFILE_PAT: ${{ secrets.PROFILE_PAT }}
         run: |
           if [ -z "$PROFILE_PAT" ]; then
-            echo "::error::Missing repository secret PROFILE_PAT. Add it in repo Settings → Secrets and variables → Actions"
+            echo "::error::Missing repository secret PROFILE_PAT."
             exit 1
           fi
 
@@ -40,8 +86,13 @@ jobs:
           OUTPUT_PATH: profile/card.svg
         run: npm run generate
 
+      - name: Verify generated SVG
+        run: |
+          test -s profile/card.svg
+          grep -q "<svg" profile/card.svg
+
       - name: Publish card to gh-pages
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: profile

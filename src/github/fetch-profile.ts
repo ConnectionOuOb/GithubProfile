@@ -1,4 +1,5 @@
 import { graphql } from "./client.js";
+import { assertPageBudget, MAX_REPO_PAGES } from "./paginate.js";
 import { fetchLanguages } from "../stats/languages.js";
 import type { ContributionDay, ProfileData, YearlyActivity } from "../types.js";
 import { computeStreak } from "../streak/compute.js";
@@ -29,7 +30,6 @@ interface UserQueryResult {
     pullRequests: { totalCount: number };
     repositories: {
       totalCount: number;
-      nodes: { stargazers: { totalCount: number } }[];
     };
     contributionsCollection: {
       contributionYears: number[];
@@ -48,13 +48,8 @@ const USER_STATS_QUERY = `
       commits: contributionsCollection { totalCommitContributions }
       reviews: contributionsCollection { totalPullRequestReviewContributions }
       pullRequests { totalCount }
-      repositories(
-        first: 100
-        ownerAffiliations: OWNER
-        orderBy: { field: STARGAZERS, direction: DESC }
-      ) {
+      repositories(ownerAffiliations: OWNER) {
         totalCount
-        nodes { stargazers { totalCount } }
       }
       contributionsCollection {
         contributionYears
@@ -63,6 +58,21 @@ const USER_STATS_QUERY = `
             contributionDays { date contributionCount }
           }
         }
+      }
+    }
+  }
+`;
+
+const STAR_PAGE_QUERY = `
+  query RepoStars($login: String!, $cursor: String) {
+    user(login: $login) {
+      repositories(
+        first: 100
+        after: $cursor
+        ownerAffiliations: OWNER
+      ) {
+        pageInfo { hasNextPage endCursor }
+        nodes { stargazers { totalCount } }
       }
     }
   }
@@ -138,6 +148,10 @@ async function fetchYearData(
     token,
   );
 
+  if (!data.user) {
+    throw new Error(`User "${login}" not found.`);
+  }
+
   const collection = data.user.contributionsCollection;
   const calendar = collection.contributionCalendar;
 
@@ -168,6 +182,63 @@ function mergeContributions(days: ContributionDay[]): Map<string, number> {
   return map;
 }
 
+interface StarPage {
+  user: {
+    repositories: {
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      nodes: { stargazers: { totalCount: number } }[];
+    };
+  } | null;
+}
+
+async function fetchTotalStars(login: string, token: string): Promise<number> {
+  let cursor: string | null = null;
+  let total = 0;
+
+  for (let page = 0; page < MAX_REPO_PAGES; page++) {
+    const data: StarPage = await graphql<StarPage>(
+      STAR_PAGE_QUERY,
+      { login, cursor },
+      token,
+    );
+
+    if (!data.user) {
+      throw new Error(`User "${login}" not found.`);
+    }
+
+    for (const repo of data.user.repositories.nodes) {
+      total += repo.stargazers.totalCount;
+    }
+
+    const { hasNextPage, endCursor } = data.user.repositories.pageInfo;
+    if (!hasNextPage) return total;
+    assertPageBudget(page, hasNextPage);
+    cursor = endCursor;
+  }
+
+  return total;
+}
+
+async function mapPool<T, R>(
+  items: T[],
+  limit: number,
+  mapper: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+
+  async function worker(): Promise<void> {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await mapper(items[index]);
+    }
+  }
+
+  const workers = Math.min(limit, items.length);
+  await Promise.all(Array.from({ length: workers }, () => worker()));
+  return results;
+}
+
 export async function fetchProfile(
   username: string,
   token: string,
@@ -186,19 +257,22 @@ export async function fetchProfile(
   const years = allYears(
     user.createdAt,
     user.contributionsCollection.contributionYears,
+  ).slice(-40);
+
+  const yearResults = await mapPool(years, 3, (year) =>
+    fetchYearData(username, year, token),
   );
 
-  const yearResults = await Promise.all(
-    years.map((year) => fetchYearData(username, year, token)),
-  );
-
-  const languages = await fetchLanguages(username, token, options.excludeRepos ?? []);
+  const [languages, totalStars] = await Promise.all([
+    fetchLanguages(username, token, options.excludeRepos ?? []),
+    fetchTotalStars(username, token),
+  ]);
 
   const allDays = yearResults.flatMap((r) => r.days);
   const contributions = mergeContributions(allDays);
 
   return {
-    stats: extractStats(user),
+    stats: { ...extractStats(user), totalStars },
     streak: computeStreak(contributions),
     yearly: yearResults.map((r) => r.activity),
     languages,

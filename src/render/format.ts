@@ -54,6 +54,14 @@ export function estimateTextWidth(text: string, fontSize: number, bold = true): 
   return width;
 }
 
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
+/** Keep SVG fill values to #RRGGBB so language colors cannot break out of attributes. */
+export function sanitizeColor(color: string | null | undefined, fallback = "#858585"): string {
+  if (color && HEX_COLOR.test(color)) return color;
+  return fallback;
+}
+
 /** Shields-style XML escaping (badge-maker/lib/xml.js). */
 export function escapeXml(text: string): string {
   return text
