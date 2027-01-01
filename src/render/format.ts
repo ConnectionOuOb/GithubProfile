@@ -32,6 +32,7 @@ export const compact = metric;
 
 /** GitHub reports bytes; ~30 bytes/line is a common LOC estimate for display. */
 export function formatLines(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 lines";
   const lines = Math.max(1, Math.round(bytes / 30));
   return `${metric(lines)} lines`;
 }

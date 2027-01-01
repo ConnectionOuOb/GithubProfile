@@ -33,7 +33,7 @@ function reportMissingToken(): never {
     console.error(
       "Missing PROFILE_PAT repository secret.\n" +
         "GitHub → Settings → Secrets and variables → Actions → New secret\n" +
-        "Name: PROFILE_PAT  Value: your PAT (read:user + repo)",
+        "Name: PROFILE_PAT  Value: a read-only PAT (classic: read:user; add repo only for private contribution counts)",
     );
   } else {
     console.error("Missing token. Set GITHUB_TOKEN in .env (see .env.example).");
