@@ -117,7 +117,7 @@ function sumContributions(calendar: YearCalendar): number {
 }
 
 function allYears(createdAt: string, contributionYears: number[]): number[] {
-  const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getUTCFullYear();
   const createdYear = Number(createdAt.slice(0, 4));
   const minYear = Math.max(createdYear, 2005);
   const years = new Set<number>(contributionYears);
