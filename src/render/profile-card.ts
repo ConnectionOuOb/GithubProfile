@@ -264,7 +264,7 @@ export function renderProfileCard(
     dataUri
       ? `<image href="${dataUri}" x="${ax - 44}" y="${ay - 44}" width="88" height="88" clip-path="url(#av)" preserveAspectRatio="xMidYMid slice"/>`
       : `<circle cx="${ax}" cy="${ay}" r="42" fill="${t.panel}"/>
-         <text x="${ax}" y="${ay + 13}" text-anchor="middle" fill="${t.text}" font-family="${t.font}" font-size="36" font-weight="700">${escapeXml(name.charAt(0).toUpperCase())}</text>`;
+         <text x="${ax}" y="${ay + 13}" text-anchor="middle" fill="${t.text}" font-family="${t.font}" font-size="36" font-weight="700">${escapeXml((data.stats.name.charAt(0) || "?").toUpperCase())}</text>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="GitHub profile for ${login}">
   <title>${name} (@${login})</title>

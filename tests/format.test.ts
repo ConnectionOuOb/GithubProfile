@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { escapeXml, metric, sanitizeColor, stripXmlWhitespace } from "../src/render/format.js";
+import { escapeXml, formatLines, metric, sanitizeColor, stripXmlWhitespace } from "../src/render/format.js";
 
 test("metric formats SI units like shields", () => {
   assert.equal(metric(999), "999");
@@ -13,6 +13,12 @@ test("metric formats SI units like shields", () => {
 
 test("sanitizeColor keeps safe hex values", () => {
   assert.equal(sanitizeColor("#abcdef"), "#abcdef");
+});
+
+test("formatLines does not invent a line for empty language size", () => {
+  assert.equal(formatLines(0), "0 lines");
+  assert.equal(formatLines(-12), "0 lines");
+  assert.equal(formatLines(30), "1 lines");
 });
 
 test("escapeXml escapes apostrophes", () => {

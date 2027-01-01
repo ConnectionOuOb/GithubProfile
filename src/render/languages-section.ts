@@ -51,7 +51,7 @@ export function renderLanguagesSection(
   const right = langs.slice(mid);
   const rows = mid;
   const withNote = Boolean(excludedNote);
-  const panelH = rows * t.langRowH + t.langPadBottom;
+  const panelH = languagesPanelHeight(langs.length, withNote);
 
   const leftCol = left
     .map((lang, i) => langRow(lang, x, contentY + i * t.langRowH, colW, totalSize))
@@ -63,7 +63,7 @@ export function renderLanguagesSection(
     )
     .join("");
 
-  const noteY = contentY + panelH + t.langNoteGap;
+  const noteY = contentY + rows * t.langRowH + t.langPadBottom + t.langNoteGap;
   const note = excludedNote
     ? `<text x="${cx}" y="${textMiddleY(noteY + t.langNoteH / 2, t.fsLangNote)}" text-anchor="middle" fill="${t.sub}" font-family="${t.font}" font-size="${t.fsLangNote}">${escapeXml(excludedNote)}</text>`
     : "";

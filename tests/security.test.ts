@@ -41,3 +41,18 @@ test("empty contribution maps return a zero streak", () => {
   assert.equal(stats.currentStreak.length, 0);
   assert.equal(stats.longestStreak.length, 0);
 });
+
+test("a missed day resets the current streak but keeps the longest streak", () => {
+  const stats = computeStreak(
+    new Map([
+      ["2026-01-01", 2],
+      ["2026-01-02", 1],
+      ["2026-01-03", 0],
+      ["2026-01-04", 4],
+    ]),
+  );
+  assert.equal(stats.totalContributions, 7);
+  assert.equal(stats.longestStreak.length, 2);
+  assert.equal(stats.currentStreak.length, 1);
+  assert.equal(stats.currentStreak.start, "2026-01-04");
+});
